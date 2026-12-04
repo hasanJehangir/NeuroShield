@@ -41,7 +41,7 @@ def main():
         meta=read(ck/f'{n}_DONE.json'); assert meta['sha256']==actual[n] and meta['protocol']==status['protocol'],n
     original=actual==EXPECTED
     if not original and not args.allow_retrained:
-        raise RuntimeError('Original checkpoint hashes not matched. Recover saved November 26 outputs, or explicitly use --allow-retrained for a newly trained run.')
+        raise RuntimeError('Original checkpoint hashes not matched. Recover the original experiment outputs, or explicitly use --allow-retrained for a newly trained run.')
     tag='Original saved causal run' if original else 'New reconstructed run (not original weights)'
     plt.rcParams.update({'font.size':10,'axes.spines.top':False,'axes.spines.right':False,'pdf.fonttype':42,'figure.dpi':160})
     def save(fig,name):

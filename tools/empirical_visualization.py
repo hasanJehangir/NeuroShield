@@ -19,7 +19,7 @@ REPO = Path(__file__).resolve().parents[1]
 OUT = WORK / "original_scientific_figures"
 OUT.mkdir(parents=True, exist_ok=True)
 
-source_path = REPO / "experiments/causal_experiment.py"
+source_path = REPO / "experiments/causal_forecasting_pipeline.py"
 tree = ast.parse(source_path.read_text())
 env = dict(np=np, pd=pd, ast=ast, re=re, Path=Path)
 
@@ -299,7 +299,7 @@ except ImportError:
 
 # Original training histories, loaded from CSV or parsed directly from the
 # recorded successful run. These plots never use copied scalar results.
-logfile = unique_file("overnight_console_log.md")
+logfile = unique_file("causal_training_log.md") or unique_file("overnight_console_log.md")
 histories = {}
 if logfile:
     chunks = re.split(r"TRAINED (?:binary_attention|chrononet|multiclass_attention)",logfile.read_text())

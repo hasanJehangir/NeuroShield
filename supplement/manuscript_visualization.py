@@ -11,9 +11,14 @@ def save(fig,name):
  fig.savefig(F/f'{name}.pdf',bbox_inches='tight',pad_inches=.10); fig.savefig(F/f'{name}.png',dpi=350,bbox_inches='tight',pad_inches=.10); plt.close(fig)
 # Rebuild Figures 1–3 using the redesigned vector source.
 import subprocess, sys
-subprocess.run([sys.executable, str(S/'redesign_first_three_figures.py')], check=True)
-# Extract actual training curves from uploaded overnight log.
-log=(S/'overnight_console_log.md').read_text(); chunks=re.split(r'TRAINED (?:binary_attention|chrononet|multiclass_attention)',log); histories=[]
+subprocess.run([sys.executable, str(S/'methodology_visualization.py')], check=True)
+# Load the recorded training history.
+log_path = next((p for p in (S/'causal_training_log.md', S/'overnight_console_log.md') if p.is_file()), None)
+if log_path is None:
+ candidates = sorted(Path('/kaggle/input').rglob('causal_training_log.md')) + sorted(Path('/kaggle/input').rglob('overnight_console_log.md'))
+ if not candidates: raise FileNotFoundError('Attach the archived causal training log.')
+ log_path = candidates[0]
+log=log_path.read_text(); chunks=re.split(r'TRAINED (?:binary_attention|chrononet|multiclass_attention)',log); histories=[]
 for j,c in enumerate(chunks[:3]):
  rows=[]
  for line in c.splitlines():
