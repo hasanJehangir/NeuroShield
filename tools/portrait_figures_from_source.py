@@ -163,6 +163,7 @@ ax[1].set(xticks=range(len(roles)),xticklabels=[r.capitalize() for r in roles],
           ylabel="Recording duration (h)",title="(B) Duration of individual recordings")
 save(fig,"fig1_cohort_data",manifest_origin)
 
+chosen = None
 # Figure 2: original stored physiological data and actual state labels.
 # Prefer a verified causal cache, otherwise use the historical input cache.
 if manifest:
@@ -236,6 +237,7 @@ try:
         multiclass_attention="1e193aeeb5e53ed43344515576f2be38f2f9699d548add9aaf5d3dd99f496e24")
     fig, ax = plt.subplots(len(models),1,figsize=(5.1,8.2),layout="constrained")
     model_origin = {}
+    actual_scores = {}
     for i,name in enumerate(models):
         keras.backend.clear_session()
         checkpoint = unique_file(name+".keras")
@@ -269,7 +271,29 @@ try:
             aw.hist(values,bins="auto",density=True,color="#32648c")
             aw.set(xlabel="Learned weight value",ylabel="Density",title=name.replace("_"," "))
             save(figw,name+"_learned_weights",model_origin[name])
+            if chosen and chosen[3] == "Verified causal cache":
+                done = checkpoint.parent / (name + "_DONE.json")
+                if done.exists() and read_json(done).get("protocol") == cache_meta.get("protocol"):
+                    rec,event,array_path,_ = chosen
+                    tscore, yscore = env["labels"](rec)
+                    selection = np.flatnonzero((tscore >= event["onset"]-cfg["lead_max"]) & (tscore <= event["offset"]+600))
+                    data = np.load(array_path,mmap_mode="r",allow_pickle=False)
+                    preds=[]
+                    for j in range(0,len(selection),4096):
+                        ids=selection[j:j+4096,None]*hop+np.arange(win)[None,:]
+                        prediction=model(data[ids].astype(np.float32),training=False).numpy()
+                        preds.append(prediction[:,1] if name=="multiclass_attention" else prediction.ravel())
+                    actual_scores[name]=(tscore[selection]-event["onset"],np.concatenate(preds))
     save(fig,"fig3_model_layer_parameters",model_origin)
+    if actual_scores:
+        figp, axes = plt.subplots(len(actual_scores),1,figsize=(5.0,2.5*len(actual_scores)),squeeze=False,layout="constrained")
+        for axis,(name,(t,score)) in zip(axes[:,0],actual_scores.items()):
+            axis.plot(t/60,score,color="#32648c",lw=.75)
+            axis.axvline(0,ls="--",color="#a44d45",lw=.8)
+            axis.set(xlabel="Time relative to annotated onset (min)",ylabel="Preictal score",title=name.replace("_"," "),ylim=(0,1))
+        save(figp,"original_checkpoint_predictions",{"models":{n:model_origin[n] for n in actual_scores},"recording":chosen[0]["recording"],"cache_sha256":digest(chosen[2])})
+    else:
+        warn("No verified original checkpoint/causal-cache pair available for actual prediction plots.")
 except ImportError:
     warn("Figure 3 skipped: TensorFlow unavailable in this environment.")
 
